@@ -17,6 +17,11 @@ Every old build is kept as it was in [`origin/`](origin/):
 - **V3** (Jul 1) — renamed NEON ARCADE. Multi-file build with SURGE, gacha, idle job and collection.
 - **V4** (Jul 5) — NEON ARCADE V4, single file. This build grew into the current game.
 
+Side builds from the same folder, in `origin/pull-the-game/`:
+
+- **NEON ARCADE** (Jul 1) — one file. A character card gacha with S and SS pity, mini games (NEON SHOOTER, ANGLE BREAKER, GRID ASSEMBLER, DAY JOB SIMULATOR) and a customize tab. Uses web fonts from Google.
+- **NEON QUARTERS** (Jul 1) — first pass at that branch. Left half done; its gacha script has a syntax error. Kept as it was.
+
 You can play any of them from the Vault link above, or from the small line at the bottom of the game select screen.
 
 ## Games
