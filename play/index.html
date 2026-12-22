@@ -1796,7 +1796,7 @@ const surge=(function(){
     else if(p.nova>0) explode(p.x,p.y,46+p.nova*16,20+p.nova*14,'#b46bff');
   }
   function killEnemy(j){
-    const p=s.p, e=s.enemies[j]; s.enemies.splice(j,1);
+    const p=s.p, e=s.enemies[j]; if(!e) return; s.enemies.splice(j,1);
     const isBoss=e.type==='boss';
     s.kills++; s.combo++; s.comboT=2.6;
     const mult=1+Math.min(4,Math.floor(s.combo/5));
@@ -1900,9 +1900,11 @@ const surge=(function(){
       }
       s.inter+=dt; if(s.inter>1.4) nextWave();
     }
-    // enemies
-    for(let i=s.enemies.length-1;i>=0;i--){
-      const e=s.enemies[i]; e.flash=Math.max(0,e.flash-dt*8);
+    // enemies (snapshot: a SHOCK NOVA blast can remove enemies part-way through this loop)
+    const foes=s.enemies.slice();
+    for(let i=foes.length-1;i>=0;i--){
+      const e=foes[i]; if(s.enemies.indexOf(e)<0) continue;
+      e.flash=Math.max(0,e.flash-dt*8);
       const dx=p.x-e.x, dy=p.y-e.y, d=Math.hypot(dx,dy)||1;
       if(e.type==='boss'){
         e.hoverT+=dt;
@@ -1942,8 +1944,10 @@ const surge=(function(){
       }
       if(b.life<=0||b.x<-6||b.x>W+6||b.y<-6||b.y>H+6){ s.bullets.splice(i,1); continue; }
       let dead=false;
-      for(let j=s.enemies.length-1;j>=0;j--){
-        const e=s.enemies[j];
+      // snapshot: BLAST ROUNDS can remove several enemies part-way through this loop
+      const targets=s.enemies.slice();
+      for(let j=targets.length-1;j>=0;j--){
+        const e=targets[j]; if(s.enemies.indexOf(e)<0) continue;
         if(Math.hypot(b.x-e.x,b.y-e.y)<e.r+b.r){
           if(b.hit.indexOf(e)>=0) continue;
           b.hit.push(e);
@@ -1952,7 +1956,7 @@ const surge=(function(){
           if(b.crit) s.floats.push({x:e.x,y:e.y-e.r-4,txt:Math.round(b.dmg)+'!',col:'#ffd23e',t:0.6});
           if(b.boom>0) explode(b.x,b.y,10+b.boom*6,b.dmg*0.55,'#ff9a2e',e);
           sfx('hit');
-          if(e.hp<=0) killEnemy(j);
+          if(e.hp<=0){ const idx=s.enemies.indexOf(e); if(idx>=0) killEnemy(idx); }
           if(b.pierce>0) b.pierce--; else { dead=true; break; }
         }
       }
@@ -3645,10 +3649,10 @@ const race=(function(){
     box.querySelectorAll('canvas[data-rmprev]').forEach(function(cv){ drawTrackIcon(cv.getContext('2d'),trackById(cv.dataset.rmprev)); });
   }
   function start(){ g=blank(); selTab='single'; showOv('ov-race'); renderRaceMenu(); }
-  function startSingle(idx){ if(!g) g=blank(); g.mode='single'; g.cup=null; g.raceIdx=0; g.score=0; g.quarters=0; g.points=[0,0,0,0,0,0]; beginRace(idx); }
+  function startSingle(idx){ if(!g) g=blank(); g.mode='single'; g.cup=null; g.raceIdx=0; g.score=0; g.quarters=0; g.raceQPaid=0; g.points=[0,0,0,0,0,0]; beginRace(idx); }
   function startCup(idx){
     if(!g) g=blank();
-    g.mode='cup'; g.cup=CUPS[idx]; g.raceIdx=0; g.score=0; g.quarters=0; g.points=[0,0,0,0,0,0];
+    g.mode='cup'; g.cup=CUPS[idx]; g.raceIdx=0; g.score=0; g.quarters=0; g.raceQPaid=0; g.points=[0,0,0,0,0,0];
     beginRace(TRACKS.indexOf(trackById(g.cup.tracks[0])));
   }
 
@@ -3769,7 +3773,8 @@ const race=(function(){
     if(g.finished) return; g.finished=true;
     const tr=g.track, cup=g.cup, rank=g.dnf?6:g.pos;
     save.raceRaces=(save.raceRaces||0)+1;
-    save.raceQ=(save.raceQ||0)+g.quarters;
+    // Count only quarters not counted yet (cup runs keep one growing total across their races).
+    save.raceQ=(save.raceQ||0)+(g.quarters-(g.raceQPaid||0)); g.raceQPaid=g.quarters;
     if(g.score>save.best.race) save.best.race=g.score;
     if(g.bestLap>0&&(!save.raceBest[tr.id]||g.bestLap<save.raceBest[tr.id])) save.raceBest[tr.id]=g.bestLap;
     if(!g.dnf&&rank<=3) save.racePodiums=(save.racePodiums||0)+1;
@@ -3798,6 +3803,8 @@ const race=(function(){
     let myRank=1; for(let i=0;i<total.length;i++) if(total[i].p) myRank=i+1;
     const won=myRank===1;
     if(won){ save.cupWon[cup.id]=true; g.quarters+=cup.q; }
+    // count the cup bonus toward the Hyper Lap quarter total too
+    save.raceQ=(save.raceQ||0)+(g.quarters-(g.raceQPaid||0)); g.raceQPaid=g.quarters;
     const rows=[['CUP',cup.name],['OVERALL',ORD[myRank-1]+' OF 6']];
     total.forEach(function(r,i){ rows.push([(i+1)+'. '+r.name,r.pts+' PTS']); });
     if(won) rows.push(['CUP BONUS','+'+cup.q+' Q']);
