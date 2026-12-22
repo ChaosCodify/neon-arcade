@@ -3251,8 +3251,8 @@ const blocks=(function(){
     return {sk:sk, key:lava?'M':cool?'C':COLORS[Math.floor(Math.random()*COLORS.length)]};
   }
   function start(){
-    s={t:0,grid:[],piece:null,next:null,bag:[],score:0,lines:0,level:1,quarters:0,dropT:0,hDir:0,hT:0,combo:0,parts:[],floats:[],melts:[],flash:0,shake:0,state:'play',overT:0,banner:null};
-    for(let i=0;i<ROWS*COLS;i++) s.grid.push(null);
+    s={t:0,grid:[],src:[],pid:0,piece:null,next:null,bag:[],score:0,lines:0,level:1,quarters:0,dropT:0,hDir:0,hT:0,combo:0,parts:[],floats:[],melts:[],flash:0,shake:0,state:'play',overT:0,banner:null};
+    for(let i=0;i<ROWS*COLS;i++){ s.grid.push(null); s.src.push(0); }
     s.next=randPiece(); spawn();
   }
   function collide(cells,gx,gy){
@@ -3282,12 +3282,16 @@ const blocks=(function(){
       let w=ROWS-1;
       for(let y=ROWS-1;y>=0;y--){
         const v=s.grid[y*COLS+x];
-        if(v){ if(w!==y){ s.grid[w*COLS+x]=v; s.grid[y*COLS+x]=null; moved=true; } w--; }
+        if(v){ if(w!==y){
+          // Move the block and its piece tag down together.
+          s.grid[w*COLS+x]=v; s.src[w*COLS+x]=s.src[y*COLS+x];
+          s.grid[y*COLS+x]=null; s.src[y*COLS+x]=0; moved=true;
+        } w--; }
       }
     }
     return moved;
   }
-  function findGroups(fresh){
+  function findGroups(){
     const seen=new Array(ROWS*COLS).fill(false), out=[];
     for(let y=0;y<ROWS;y++)for(let x=0;x<COLS;x++){
       const id=y*COLS+x, k=s.grid[id];
@@ -3303,21 +3307,26 @@ const blocks=(function(){
           if(!seen[nid]&&s.grid[nid]===k){ seen[nid]=true; st.push(nid); }
         }
       }
-      if(grp.length>=5&&(!fresh||grp.some(function(id){ return !fresh[id]; }))) out.push(grp);
+      if(grp.length<5) continue;
+      // A blast needs cells from at least TWO different pieces (s.src holds the piece id of each cell).
+      // So a lone 5-cell piece never blasts itself, and an old group never blasts on its own.
+      let tag=s.src[grp[0]], multi=false;
+      for(let gi=1;gi<grp.length;gi++) if(s.src[grp[gi]]!==tag){ multi=true; break; }
+      if(multi) out.push(grp);
     }
     return out;
   }
-  function resolve(fresh){
+  function resolve(){
     let chain=0, cleared=false;
     for(let iter=0;iter<12;iter++){
-      const groups=findGroups(iter===0?fresh:null);
+      const groups=findGroups();
       if(groups.length){
         let n=0, qq=0;
         for(const grp of groups){
           for(const id of grp){
             const gx=id%COLS, gy=(id-gx)/COLS, k=s.grid[id];
             if(!k) continue;
-            s.grid[id]=null; addMelt(gx,gy,k);
+            s.grid[id]=null; s.src[id]=0; addMelt(gx,gy,k);
             addParts(s.parts,BX+gx*CELL+6,BY+gy*CELL+6,bcol(k,s.t),5,90,0.4,2);
           }
           n+=grp.length; qq+=grp.length*2+(grp.length>=6?6:0);
@@ -3333,7 +3342,7 @@ const blocks=(function(){
       if(full.length){
         const n=full.length;
         for(const y of full) for(let x=0;x<COLS;x++){
-          const k=s.grid[y*COLS+x]; s.grid[y*COLS+x]=null; addMelt(x,y,k);
+          const k=s.grid[y*COLS+x]; s.grid[y*COLS+x]=null; s.src[y*COLS+x]=0; addMelt(x,y,k);
           addParts(s.parts,BX+x*CELL+6,BY+y*CELL+6,bcol(k,s.t),4,90,0.38,2);
         }
         s.score+=(100*Math.pow(2,n-1))*s.level;
@@ -3369,18 +3378,11 @@ const blocks=(function(){
         s.flash=Math.max(s.flash,0.18); s.shake=Math.max(s.shake,2.5); sfx('combo');
       } else addFloat(BX+COLS*CELL/2,BY+92,'LAVA HARDENS','#b8a0c8',false);
     }
-    // Cells of the piece that just locked. A blast needs at least one older block, so a lone piece never blasts itself.
-    let fresh=null;
-    if(p.key!=='M'){
-      fresh={};
-      for(const c of p.cells){
-        const gx=p.x+c[0], gy=p.y+c[1];
-        if(gy>=0&&gy<ROWS&&gx>=0&&gx<COLS) fresh[gy*COLS+gx]=1;
-      }
-    }
+    // Write the piece and tag every cell with this piece's id (s.src). Blasts need cells from two different pieces.
+    s.pid++;
     for(const c of p.cells){
       const gx=p.x+c[0], gy=p.y+c[1];
-      if(gy>=0&&gy<ROWS&&gx>=0&&gx<COLS) s.grid[gy*COLS+gx]=p.key;
+      if(gy>=0&&gy<ROWS&&gx>=0&&gx<COLS){ s.grid[gy*COLS+gx]=p.key; s.src[gy*COLS+gx]=s.pid; }
     }
     if(p.key==='M'){
       // LAVA: melts soft blocks right under each lava cell. Hardened lava and liquid lava are safe.
@@ -3389,7 +3391,7 @@ const blocks=(function(){
         const gx=p.x+c[0], gy=p.y+c[1], by=gy+1;
         if(gx<0||gx>=COLS||by>=ROWS) continue;
         const id=by*COLS+gx, k=s.grid[id];
-        if(k&&k!=='M'&&k!=='H'){ s.grid[id]=null; addMelt(gx,by,k); addParts(s.parts,BX+gx*CELL+6,BY+by*CELL+6,'#ff7a1a',5,80,0.4,2); melted++; }
+        if(k&&k!=='M'&&k!=='H'){ s.grid[id]=null; s.src[id]=0; addMelt(gx,by,k); addParts(s.parts,BX+gx*CELL+6,BY+by*CELL+6,'#ff7a1a',5,80,0.4,2); melted++; }
       }
       if(melted){
         const qq=melted*4; s.quarters+=qq; s.score+=melted*25*s.level;
@@ -3398,7 +3400,7 @@ const blocks=(function(){
       }
       settle();
     }
-    resolve(fresh);
+    resolve();
     spawn();
   }
   function stepDown(soft){
