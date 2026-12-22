@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NEON ARCADE</title>
+<style>
+:root{
+  --bg:#0d0a14; --panel:#1a1530; --panel2:#252041;
+  --pink:#ff2e63; --cyan:#08d9d6; --gold:#ffd700;
+  --text:#eaeaea; --dim:#8c86a8;
+}
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;margin:0;padding:0;}
+html,body{height:100%;width:100%;background:#000;font-family:'Courier New',monospace;color:var(--text);overflow:hidden;}
+
+#cabinet{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,#1a1530 0%,#000 80%);}
+#frame{
+  width:min(98vw,1020px);height:min(96vh,780px);
+  background:linear-gradient(160deg,#2a2440,#15101f 60%);
+  border-radius:22px;
+  box-shadow:0 0 0 4px #000,0 0 0 8px #3a3260,0 30px 80px rgba(0,0,0,0.8),inset 0 2px 0 rgba(255,255,255,0.05);
+  padding:12px;display:flex;flex-direction:column;gap:8px;
+}
+
+/* ── NAV ── */
+#nav{display:flex;gap:6px;flex-shrink:0;}
+.navbtn{
+  flex:1;background:var(--panel2);border:2px solid #3a3260;color:var(--dim);
+  border-radius:8px;padding:8px 4px;font-size:10px;cursor:pointer;text-align:center;
+  transition:all .15s;letter-spacing:.3px;font-family:'Courier New',monospace;
+}
+.navbtn:hover{color:var(--text);border-color:var(--cyan);}
+.navbtn.active{color:#000;background:var(--cyan);border-color:var(--cyan);box-shadow:0 0 14px rgba(8,217,214,0.6);font-weight:bold;}
+
+/* ── HUD (surge only) ── */
+#hud{display:flex;justify-content:space-between;align-items:center;background:var(--panel);border:2px solid #3a3260;border-radius:10px;padding:7px 14px;flex-shrink:0;}
+#hud .stat{display:flex;flex-direction:column;gap:1px;min-width:80px;}
+#hud .stat.r{align-items:flex-end;}
+#hud .lbl{font-size:8px;color:var(--dim);letter-spacing:1px;}
+#hud .val{font-size:15px;font-weight:bold;}
+
+/* ── GAME SCREEN ── */
+#screen-wrap{position:relative;flex:1;background:#000;border-radius:8px;border:2px solid #3a3260;overflow:hidden;min-height:0;}
+canvas#game{display:block;width:100%;height:100%;image-rendering:pixelated;image-rendering:crisp-edges;}
+#scanlines{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(to bottom,rgba(0,0,0,0) 0px,rgba(0,0,0,0) 1px,rgba(0,0,0,0.15) 2px,rgba(0,0,0,0.15) 3px);}
+#vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 100px 30px rgba(0,0,0,0.65);}
+#flash{position:absolute;inset:0;pointer-events:none;background:var(--pink);opacity:0;}
+
+/* ── OVERLAYS ── */
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;background:rgba(8,6,16,0.93);gap:16px;text-align:center;padding:20px;}
+.hidden{display:none!important;}
+.title-big{font-size:26px;color:var(--gold);text-shadow:0 0 12px rgba(255,215,0,0.6),3px 3px 0 #000;letter-spacing:2px;}
+.blink{font-size:11px;color:var(--cyan);animation:blink 1.1s steps(1) infinite;}
+@keyframes blink{0%,49%{opacity:1;}50%,100%{opacity:0;}}
+@keyframes popIn{from{transform:scale(0.4);opacity:0;}to{transform:scale(1);opacity:1;}}
+
+.btn{
+  font-family:'Courier New',monospace;font-weight:bold;
+  background:var(--pink);color:#fff;border:none;border-radius:8px;
+  padding:11px 24px;font-size:13px;cursor:pointer;
+  box-shadow:0 4px 0 #a3123a,0 0 14px rgba(255,46,99,0.4);transition:transform .08s;
+}
+.btn:active{transform:translateY(4px);box-shadow:0 0 0 #a3123a;}
+.btn.gold{background:var(--gold);color:#1a1530;box-shadow:0 4px 0 #b89400,0 0 14px rgba(255,215,0,0.4);}
+.btn.gold:active{box-shadow:0 0 0 #b89400;}
+.btn.cyan{background:var(--cyan);color:#072a2a;box-shadow:0 4px 0 #048785;}
+.btn.cyan:active{box-shadow:0 0 0 #048785;}
+.btn:disabled{opacity:0.35;cursor:not-allowed;box-shadow:none;}
+
+/* level-up cards */
+#levelup-cards{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;max-width:680px;}
+.pcard{width:160px;background:var(--panel2);border:2px solid var(--cyan);border-radius:10px;padding:12px 8px;cursor:pointer;transition:transform .12s,box-shadow .12s;text-align:center;}
+.pcard:hover{transform:translateY(-4px);box-shadow:0 8px 20px rgba(8,217,214,0.3);}
+.pcard .picon{font-size:28px;margin-bottom:5px;}
+.pcard .pname{font-size:10px;color:var(--gold);margin-bottom:4px;font-weight:bold;}
+.pcard .pdesc{font-size:9px;color:var(--dim);line-height:1.4;}
+.pcard.rarity-common{border-color:#6c6c8a;}
+.pcard.rarity-rare{border-color:var(--cyan);}
+.pcard.rarity-epic{border-color:#b06bff;}
+.pcard.rarity-legendary{border-color:var(--gold);box-shadow:0 0 14px rgba(255,215,0,0.25);}
+
+small.kbd{display:inline-block;background:#000;border:1px solid #3a3260;border-radius:4px;padding:1px 6px;font-size:9px;color:var(--dim);}
+
+/* ── TAB PANELS ── */
+.tab-panel{flex:1;min-height:0;overflow-y:auto;background:var(--panel);border:2px solid #3a3260;border-radius:8px;padding:14px;}
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-thumb{background:#3a3260;border-radius:3px;}
+
+.tp-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;}
+.tp-title{font-size:13px;color:var(--gold);}
+.section-label{font-size:10px;color:var(--cyan);letter-spacing:1px;font-weight:bold;margin:14px 0 7px;text-transform:uppercase;border-bottom:1px solid #3a3260;padding-bottom:3px;}
+
+/* gacha results already handled inline */
+
+/* collection grid */
+.item-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:7px;margin-bottom:4px;}
+.item-card{background:var(--panel2);border:2px solid #3a3260;border-radius:7px;padding:7px;text-align:center;font-size:9px;}
+.item-card.locked{opacity:0.28;}
+
+/* idle */
+.upgrade-row{display:flex;justify-content:space-between;align-items:center;background:var(--panel2);border:1px solid #3a3260;border-radius:7px;padding:8px 12px;margin-bottom:6px;}
+.ur-name{color:var(--cyan);font-weight:bold;font-size:10px;}
+.ur-desc{color:var(--dim);font-size:8px;margin-top:2px;}
+
+/* minigame tabs */
+.mg-nav{display:flex;gap:6px;margin-bottom:10px;}
+.mg-btn{background:var(--panel2);border:2px solid #3a3260;color:var(--dim);border-radius:6px;padding:6px 12px;font-size:10px;cursor:pointer;font-family:'Courier New',monospace;transition:all .12s;}
+.mg-btn:hover{color:var(--text);border-color:var(--cyan);}
+.mg-btn.active{color:#000;background:var(--cyan);border-color:var(--cyan);font-weight:bold;}
+</style>
+</head>
+<body>
+<div id="cabinet">
+<div id="frame">
+
+  <!-- NAV — always top -->
+  <div id="nav">
+    <div class="navbtn active" data-tab="surge">⚔ SURGE</div>
+    <div class="navbtn" data-tab="arcade">🕹 ARCADE</div>
+    <div class="navbtn" data-tab="gacha">🎰 GACHA</div>
+    <div class="navbtn" data-tab="idle">⏱ IDLE LAB</div>
+    <div class="navbtn" data-tab="collection">📜 COLLECTION</div>
+  </div>
+
+  <!-- HUD (surge only) -->
+  <div id="hud">
+    <div class="stat"><span class="lbl">SCORE</span><span class="val" id="hud-score" style="color:var(--cyan)">0</span></div>
+    <div class="stat"><span class="lbl">WAVE</span><span class="val" id="hud-wave">1</span></div>
+    <div class="stat"><span class="lbl">HP</span><span class="val" id="hud-hp" style="color:var(--pink)">100</span></div>
+    <div class="stat r"><span class="lbl">QUARTERS</span><span class="val" id="hud-coins" style="color:var(--gold)">0</span></div>
+  </div>
+
+  <!-- SURGE: game canvas -->
+  <div id="screen-wrap">
+    <canvas id="game" width="800" height="500"></canvas>
+    <div id="scanlines"></div>
+    <div id="vignette"></div>
+    <div id="flash"></div>
+
+    <div class="overlay" id="overlay-start">
+      <div class="title-big">NEON ARCADE</div>
+      <div style="font-size:10px;color:var(--dim);max-width:400px;line-height:1.7;">Survive the endless swarm · Level up · Bank quarters · Unlock cosmetics · Play mini-games</div>
+      <div class="blink">▶ PRESS START ◀</div>
+      <button class="btn" id="btn-start">INSERT COIN — SURGE</button>
+      <div style="font-size:9px;color:var(--dim);">
+        Move: <small class="kbd">WASD</small>/<small class="kbd">ARROWS</small>/<small class="kbd">L-Stick</small> &nbsp;·&nbsp;
+        Aim: <small class="kbd">R-Stick</small> &nbsp;·&nbsp;
+        Pause: <small class="kbd">ESC</small>/<small class="kbd">Start</small>
+      </div>
+    </div>
+
+    <div class="overlay hidden" id="overlay-gameover">
+      <div class="title-big" style="color:var(--pink)">GAME OVER</div>
+      <div id="go-stats" style="font-size:12px;line-height:1.9;"></div>
+      <button class="btn gold" id="btn-restart">PLAY AGAIN</button>
+    </div>
+
+    <div class="overlay hidden" id="overlay-levelup">
+      <div class="blink" style="color:var(--gold)">LEVEL UP — CHOOSE ONE</div>
+      <div id="levelup-cards"></div>
+    </div>
+
+    <div class="overlay hidden" id="overlay-pause">
+      <div class="blink">PAUSED</div>
+      <button class="btn cyan" id="btn-resume">RESUME</button>
+    </div>
+  </div>
+
+  <!-- ARCADE mini-games tab -->
+  <div id="tab-arcade" class="tab-panel hidden">
+    <div class="mg-nav">
+      <div class="mg-btn active" data-mg="gridbreaker">⬡ GRID BREAKER</div>
+      <div class="mg-btn" data-mg="balldrop">◎ BALL DROP</div>
+      <div class="mg-btn" data-mg="reflexrun">▶ REFLEX RUN</div>
+    </div>
+    <div id="mg-content" style="height:calc(100% - 44px);overflow:auto;"></div>
+  </div>
+
+  <!-- other tabs -->
+  <div id="tab-gacha"      class="tab-panel hidden"></div>
+  <div id="tab-idle"       class="tab-panel hidden"></div>
+  <div id="tab-collection" class="tab-panel hidden"></div>
+
+</div>
+</div>
+
+<script src="core.js"></script>
+<script src="surge.js"></script>
+<script src="minigames.js"></script>
+<script src="gacha.js"></script>
+<script src="idle.js"></script>
+<script src="collection.js"></script>
+<script>
+(function(){
+  // init surge with canvas
+  const canvas = document.getElementById('game');
+  window.NQ.Surge.init(canvas);
+
+  // top-level tab switching
+  const topTabs = document.querySelectorAll('#nav .navbtn');
+  const hud     = document.getElementById('hud');
+  const panels  = {
+    surge:      document.getElementById('screen-wrap'),
+    arcade:     document.getElementById('tab-arcade'),
+    gacha:      document.getElementById('tab-gacha'),
+    idle:       document.getElementById('tab-idle'),
+    collection: document.getElementById('tab-collection'),
+  };
+  let activeMG = 'gridbreaker';
+
+  function showTab(name){
+    topTabs.forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+    Object.keys(panels).forEach(k => panels[k].classList.toggle('hidden', k !== name));
+    hud.style.display = (name === 'surge') ? 'flex' : 'none';
+    if(name === 'gacha'      && window.NQ.renderGachaTab)      window.NQ.renderGachaTab();
+    if(name === 'idle'       && window.NQ.renderIdleTab)       window.NQ.renderIdleTab();
+    if(name === 'collection' && window.NQ.renderCollectionTab) window.NQ.renderCollectionTab();
+    if(name === 'arcade') showMG(activeMG);
+    // stop surge loop when leaving surge tab
+    if(name !== 'surge') { /* keep state but canvas won't be visible */ }
+  }
+
+  topTabs.forEach(t => t.onclick = () => showTab(t.dataset.tab));
+
+  // mini-game sub-nav
+  const mgBtns = document.querySelectorAll('.mg-btn');
+  function showMG(mg){
+    activeMG = mg;
+    mgBtns.forEach(b => b.classList.toggle('active', b.dataset.mg === mg));
+    const content = document.getElementById('mg-content');
+    if(mg === 'gridbreaker') window.NQ.GridBreaker.render(content);
+    if(mg === 'balldrop')    window.NQ.BallDrop.render(content);
+    if(mg === 'reflexrun')   window.NQ.ReflexRun.render(content);
+  }
+  mgBtns.forEach(b => b.onclick = () => showMG(b.dataset.mg));
+
+  // coin HUD refresh hook
+  window.NQ.refreshCoinHud = ()=>{
+    document.getElementById('hud-coins').textContent = window.NQ.save.coins;
+  };
+
+  // offline idle tick on load
+  window.NQ.idleTick();
+
+  // autosave every 8s
+  setInterval(()=> window.NQ.writeSave(), 8000);
+  window.addEventListener('beforeunload', ()=> window.NQ.writeSave());
+
+  showTab('surge');
+})();
+</script>
+</body>
+</html>

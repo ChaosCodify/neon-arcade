@@ -4,13 +4,20 @@ A one-file pixel arcade game. It runs offline in any modern browser. No install,
 
 **Play now:** https://chaoscodify.github.io/neon-arcade/
 
-**First build (NEON ARCADE V4):** https://chaoscodify.github.io/neon-arcade/origin/
+**The Vault (old builds):** https://chaoscodify.github.io/neon-arcade/origin/
 
 ## The story
 
 This was my first real game idea to code with AI. It started as a small prototype: one arena shooter, a gacha, and an idle job. It came a long way. Now it is a full pixel arcade with 9 games, twists on every game, a coin economy and a collection to fill.
 
-The first build is still here, unchanged, in [`origin/`](origin/). You can play it from the link above. You can also open it in the main game from the small line at the bottom of the game select screen.
+Every old build is kept as it was in [`origin/`](origin/):
+
+- **V1** (Jun 30) — NEON QUARTERS. Endless twin-stick survivor shooter, gacha, idle lab.
+- **V2** (Jul 1) — NEON QUARTERS with more sprites and data.
+- **V3** (Jul 1) — renamed NEON ARCADE. Multi-file build with SURGE, gacha, idle job and collection.
+- **V4** (Jul 5) — NEON ARCADE V4, single file. This build grew into the current game.
+
+You can play any of them from the Vault link above, or from the small line at the bottom of the game select screen.
 
 ## Games
 
