@@ -1,0 +1,8 @@
+{
+  "name": "neon-arcade",
+  "productName": "Neon Arcade",
+  "version": "1.0.0",
+  "description": "Neon Arcade: one-file pixel arcade game",
+  "main": "main.js",
+  "private": true
+}

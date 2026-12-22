@@ -57,6 +57,10 @@ Premium games, unlocked with quarters from the gacha:
 - Progress is saved in your browser with `localStorage`.
 - Code was written with the help of AI tools, then directed, tested and edited by the author.
 
+## Desktop app (Windows)
+
+The Windows build is a small Electron wrapper around the same `index.html`. Source is in [`desktop/`](desktop/): `main.js` opens `index.html` in a window with no menu bar, and sends web links to your normal browser.
+
 ## Run locally
 
 Download `index.html` and open it in a browser. Or serve this folder:
