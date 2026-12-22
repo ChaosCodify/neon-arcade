@@ -2,7 +2,9 @@
 
 A one-file pixel arcade game. It runs offline in any modern browser. No install, no libraries, no external files.
 
-**Play now:** https://chaoscodify.github.io/neon-arcade/
+**Site:** https://chaoscodify.github.io/neon-arcade/
+
+**Play now:** https://chaoscodify.github.io/neon-arcade/play/
 
 **The Vault (old builds):** https://chaoscodify.github.io/neon-arcade/origin/
 
@@ -64,7 +66,7 @@ The Windows build is a small Electron wrapper around the same `index.html`. Sour
 
 ## Run locally
 
-Download `index.html` and open it in a browser. Or serve this folder:
+The game file is `play/index.html`. Download it and open it in a browser. Or serve the repo folder:
 
 ```
 python -m http.server 8000
