@@ -45,7 +45,8 @@ Premium games, unlocked with quarters from the gacha:
 
 - Menu and buttons: click or tap.
 - Keyboard: arrows or WASD to move, SPACE or ENTER to confirm or fire, ESC to pause or go back.
-- Touch: tap and drag where the game supports it, or use the on-screen buttons.
+- Gamepad (standard mapping): stick or D-pad to move, A to confirm / fire / jump, B for the second action, Start to pause. Choose cards in the menu with left and right.
+- Snapshot: press C, or use SNAPSHOT in the pause menu, to save the game screen as a PNG.
 
 ## Rewards
 

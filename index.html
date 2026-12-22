@@ -46,6 +46,8 @@ button{font-family:inherit}
 .hint{font-size:11px;color:var(--dim);letter-spacing:1px;line-height:1.8;font-weight:normal}
 .origin{font-size:10px;color:var(--dim);letter-spacing:1px;line-height:1.6;font-weight:normal;margin-top:4px}
 .origin a{color:var(--cyan);text-decoration:none;border-bottom:1px dotted var(--cyan)}
+.snap-toast{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:40;background:#0a0718;border:2px solid var(--gold);border-radius:8px;padding:7px 14px;font-size:12px;letter-spacing:2px;color:var(--gold);pointer-events:none;opacity:0;transition:opacity .18s;white-space:nowrap}
+.snap-toast.show{opacity:1}
 
 /* buttons */
 .btn{font-weight:bold;background:var(--pink);color:#fff;border:none;border-radius:8px;padding:10px 22px;font-size:16px;letter-spacing:1px;cursor:pointer;box-shadow:0 4px 0 #8a0a22,0 0 18px rgba(255,46,99,.3);transition:transform .08s,box-shadow .08s,opacity .15s}
@@ -120,6 +122,7 @@ button{font-family:inherit}
 #levelup-cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;max-width:720px}
 .pcard{width:172px;background:linear-gradient(165deg,#1b1440,#0e0a22);border:2px solid var(--line);border-radius:10px;padding:12px 10px;cursor:pointer;color:var(--text);text-align:center;transition:transform .15s,box-shadow .15s,border-color .15s}
 .pcard:hover{transform:translateY(-5px);border-color:var(--gold);box-shadow:0 8px 24px rgba(255,210,62,.3)}
+.pcard.padsel{border-color:var(--gold);box-shadow:0 0 20px rgba(255,210,62,.45)}
 .pcard .picon{font-size:12px;letter-spacing:2px;color:var(--cyan);margin-bottom:6px}
 .pcard .pname{font-size:15px;color:var(--gold);margin-bottom:5px;letter-spacing:1px}
 .pcard .pdesc{font-size:11px;color:var(--dim);line-height:1.5;font-weight:normal}
@@ -283,6 +286,7 @@ button{font-family:inherit}
     <div id="screen-wrap">
       <canvas id="game" width="384" height="240"></canvas>
       <div class="crt"></div>
+      <div class="snap-toast" id="snap-toast"></div>
 
       <div class="overlay" id="ov-menu">
         <div class="logo">NEON ARCADE</div>
@@ -365,6 +369,7 @@ button{font-family:inherit}
         <div class="blink">PAUSED</div>
         <div class="row">
           <button class="btn cyan" id="btn-resume">RESUME</button>
+          <button class="btn ghost" id="btn-snap">SNAPSHOT (C)</button>
           <button class="btn ghost" id="btn-quit">QUIT TO MENU</button>
         </div>
       </div>
@@ -1570,6 +1575,27 @@ function startArcade(id){
 function pauseArcade(){ if(arcadeGame.screen!=='playing') return; if(arcadeGame.id==='race'&&games.race.canPause&&!games.race.canPause()) return; arcadeGame.screen='paused'; showOv('ov-pause'); musicSync(); }
 function resumeArcade(){ if(arcadeGame.screen!=='paused') return; arcadeGame.screen='playing'; hideOv(); musicSync(); }
 function quitArcade(){ writeSave(); openMenu(); }
+// ── SNAPSHOT: saves the current game screen as a 4x PNG ──
+let snapT=null;
+function snapToast(msg){
+  const el=$('snap-toast'); if(!el) return;
+  el.textContent=msg; el.classList.add('show');
+  clearTimeout(snapT); snapT=setTimeout(function(){ el.classList.remove('show'); },1500);
+}
+function snapshotGame(){
+  try{
+    const sc=4, out=document.createElement('canvas'); out.width=W*sc; out.height=H*sc;
+    const x=out.getContext('2d'); x.imageSmoothingEnabled=false;
+    x.drawImage(canvas,0,0,W,H,0,0,out.width,out.height);
+    const d=new Date(), p2=function(n){ return (n<10?'0':'')+n; };
+    const a=document.createElement('a');
+    a.download='neon-arcade-'+(arcadeGame.id||'menu')+'-'+d.getFullYear()+p2(d.getMonth()+1)+p2(d.getDate())+'-'+p2(d.getHours())+p2(d.getMinutes())+p2(d.getSeconds())+'.png';
+    a.href=out.toDataURL('image/png');
+    document.body.appendChild(a); a.click(); a.remove();
+    snapToast('SNAPSHOT SAVED'); sfx('coin');
+    return true;
+  }catch(e){ snapToast('SNAPSHOT FAILED'); return false; }
+}
 function endRun(opts){
   save.quarters+=opts.quarters; writeSave(); refreshWallet();
   arcadeGame.screen='over';
@@ -2070,7 +2096,7 @@ const breaker=(function(){
   const ROWCOLS=['#ff2e63','#ff9a2e','#ffd23e','#6dff5a','#22f0e6','#b46bff'];
   const PU={wide:{col:'#22f0e6',ch:'W'},multi:{col:'#ff4d7a',ch:'M'},slow:{col:'#5ad8ff',ch:'S'},laser:{col:'#ffd23e',ch:'L'},coin:{col:'#ffd23e',ch:'$'},heart:{col:'#ff4d7a',ch:'+'}};
   function start(){
-    b={t:0,paddle:{x:W/2,y:H-22,w:46,h:7,vx:0,wideT:0,laserT:0,laserCd:0},balls:[],bricks:[],powerups:[],lasers:[],parts:[],floats:[],trail:[],level:1,lives:3,score:0,quarters:0,state:'ready',timer:0,shake:0,flash:0,hitFlash:0,slowT:0,combo:0,comboT:0,chainCol:-1,chainN:0,blasts:0,banner:null};
+    b={t:0,ctrl:'mouse',paddle:{x:W/2,y:H-22,w:46,h:7,vx:0,wideT:0,laserT:0,laserCd:0},balls:[],bricks:[],powerups:[],lasers:[],parts:[],floats:[],trail:[],level:1,lives:3,score:0,quarters:0,state:'ready',timer:0,shake:0,flash:0,hitFlash:0,slowT:0,combo:0,comboT:0,chainCol:-1,chainN:0,blasts:0,banner:null};
     buildLevel();
   }
   function buildLevel(){
@@ -2266,7 +2292,8 @@ const breaker=(function(){
     for(let i=b.floats.length-1;i>=0;i--){ const f=b.floats[i]; f.t-=dt; f.y-=dt*22; if(f.t<=0) b.floats.splice(i,1); }
     for(let i=b.trail.length-1;i>=0;i--){ b.trail[i].life-=dt; if(b.trail[i].life<=0) b.trail.splice(i,1); }
     const pad=b.paddle, prevX=pad.x;
-    if(KEYS.left||KEYS.a) pad.x-=270*dt; if(KEYS.right||KEYS.d) pad.x+=270*dt;
+    const kl=KEYS.left||KEYS.a, kr=KEYS.right||KEYS.d;
+    if(kl||kr){ b.ctrl='keys'; if(kl) pad.x-=270*dt; if(kr) pad.x+=270*dt; }
     pad.x=clamp(pad.x,pad.w/2,W-pad.w/2);
     const inst=dt>0?(pad.x-prevX)/dt:0;
     pad.vx=lerp(pad.vx,clamp(inst,-320,320),Math.min(1,dt*16));
@@ -2396,8 +2423,8 @@ const breaker=(function(){
     }
   }
   function onKeyDown(k){ if(k==='space'||k==='up'||k==='w') launch(); }
-  function pointerMove(x){ if(b&&b.state!=='over') b.paddle.x=clamp(x,b.paddle.w/2,W-b.paddle.w/2); }
-  function getState(){ return {balls:b.balls,ball:b.balls[0],pad:b.paddle,state:b.state,level:b.level,score:b.score,quarters:b.quarters,combo:b.combo,powerups:b.powerups,chainCol:b.chainCol,chainN:b.chainN,blasts:b.blasts,lavaLeft:b.bricks.filter(function(x){ return x.alive&&x.lava; }).length}; }
+  function pointerMove(x){ if(b&&b.state!=='over'){ b.ctrl='mouse'; b.paddle.x=clamp(x,b.paddle.w/2,W-b.paddle.w/2); } }
+  function getState(){ return {balls:b.balls,ball:b.balls[0],pad:b.paddle,state:b.state,ctrl:b.ctrl,level:b.level,score:b.score,quarters:b.quarters,combo:b.combo,powerups:b.powerups,chainCol:b.chainCol,chainN:b.chainN,blasts:b.blasts,lavaLeft:b.bricks.filter(function(x){ return x.alive&&x.lava; }).length}; }
   return {start:start,update:update,draw:draw,onKeyDown:onKeyDown,launch:launch,pointerMove:pointerMove,getState:getState,applyPowerup:applyPowerup};
 })();
 games.breaker=breaker;
@@ -4960,6 +4987,7 @@ document.addEventListener('keydown',function(e){
     else if(arcadeGame.screen==='paused') resumeArcade();
     return;
   }
+  if(k==='c'&&tab==='arcade'){ snapshotGame(); return; }
   if(arcadeGame.screen==='menu'){
     if(k==='left'||k==='a'){ stepCard(-1); return; }
     if(k==='right'||k==='d'){ stepCard(1); return; }
@@ -5013,6 +5041,7 @@ $('btn-again').onclick=function(){ sfx('click'); startArcade(arcadeGame.id); };
 $('btn-menu').onclick=function(){ sfx('click'); openMenu(); };
 $('btn-gacha-go').onclick=function(){ sfx('click'); showTab('gacha'); };
 $('btn-resume').onclick=function(){ sfx('click'); resumeArcade(); };
+$('btn-snap').onclick=function(){ sfx('click'); if(arcadeGame.screen==='paused'||arcadeGame.screen==='playing'||arcadeGame.screen==='menu') snapshotGame(); };
 $('btn-quit').onclick=function(){ sfx('click'); quitArcade(); };
 $('pull-x1').onclick=function(){ doPull(1); };
 $('pull-x10').onclick=function(){ doPull(10); };
@@ -5026,11 +5055,78 @@ $('job-stage').addEventListener('pointerdown',function(e){
 });
 $('sound-btn').onclick=function(){ sfxOn=!sfxOn; this.textContent=sfxOn?'SND ON':'SND OFF'; if(sfxOn) sfx('click'); musicSync(); };
 
+// ── GAMEPAD → KEYS bridge (standard mapping, first connected pad) ──
+const GP={left:false,right:false,up:false,down:false,a:false,b:false,start:false,sel:false};
+const GP_HELD={};
+let gpLv=0, gpWasLevelup=false;
+function gpSetKey(k,on){
+  if(on){ KEYS[k]=true; GP_HELD[k]=true; }
+  else if(GP_HELD[k]){ KEYS[k]=false; GP_HELD[k]=false; }
+}
+function gpMarkLv(){ document.querySelectorAll('#levelup-cards .pcard').forEach(function(c,i){ c.classList.toggle('padsel',i===gpLv); }); }
+function gpMoveLv(d){ const cs=document.querySelectorAll('#levelup-cards .pcard'); if(!cs.length) return; gpLv=((gpLv+d)%cs.length+cs.length)%cs.length; gpMarkLv(); }
+function gpPress(k){
+  const scr=arcadeGame.screen;
+  if(k==='start'){
+    if(scr==='menu') playSelected();
+    else if(scr==='playing') pauseArcade();
+    else if(scr==='paused') resumeArcade();
+    else if(scr==='over') openMenu();
+    return;
+  }
+  if(k==='sel'){
+    if(scr==='playing') pauseArcade();
+    return;
+  }
+  if(k==='space'){
+    if(scr==='menu'){ playSelected(); return; }
+    if(scr==='paused'){ resumeArcade(); return; }
+    if(scr==='levelup'){ const cs=document.querySelectorAll('#levelup-cards .pcard'); if(cs.length){ const c=cs[Math.min(gpLv,cs.length-1)]; if(c) c.click(); } return; }
+    if(scr==='playing'&&arcadeGame.id){ const g=games[arcadeGame.id]; if(g.onKeyDown) g.onKeyDown('space'); }
+    return;
+  }
+  if(k==='x'){
+    if(scr==='playing'&&arcadeGame.id){ const g=games[arcadeGame.id]; if(g.onKeyDown) g.onKeyDown('x'); }
+    return;
+  }
+}
+function pollGamepad(){
+  if(tab!=='arcade'){
+    for(const k in GP_HELD){ if(GP_HELD[k]){ KEYS[k]=false; GP_HELD[k]=false; } }
+    return;
+  }
+  const pads=(navigator.getGamepads&&navigator.getGamepads())||[];
+  let p=null; for(let i=0;i<pads.length;i++){ if(pads[i]&&pads[i].connected){ p=pads[i]; break; } }
+  const st={left:false,right:false,up:false,down:false,a:false,b:false,start:false,sel:false};
+  if(p){
+    const ax=p.axes[0]||0, ay=p.axes[1]||0, DZ=0.45;
+    const btn=function(n){ return !!(p.buttons[n]&&p.buttons[n].pressed); };
+    st.left=ax<-DZ||btn(14); st.right=ax>DZ||btn(15); st.up=ay<-DZ||btn(12); st.down=ay>DZ||btn(13);
+    st.a=btn(0); st.b=btn(1); st.start=btn(9); st.sel=btn(8);
+  }
+  ['left','right','up','down'].forEach(function(k){
+    const on=st[k];
+    if(on&&!GP[k]){
+      if(arcadeGame.screen==='menu'){ if(k==='left') stepCard(-1); else if(k==='right') stepCard(1); }
+      else if(arcadeGame.screen==='levelup'){ if(k==='left'||k==='right') gpMoveLv(k==='left'?-1:1); }
+      else if(arcadeGame.screen==='playing'&&arcadeGame.id){ const g=games[arcadeGame.id]; if(g.onKeyDown) g.onKeyDown(k); }
+    }
+    GP[k]=on; gpSetKey(k,on);
+  });
+  if(st.a&&!GP.a) gpPress('space');
+  if(st.b&&!GP.b) gpPress('x');
+  if(st.start&&!GP.start) gpPress('start');
+  if(st.sel&&!GP.sel) gpPress('sel');
+  GP.a=st.a; GP.b=st.b; GP.start=st.start; GP.sel=st.sel;
+  if(arcadeGame.screen==='levelup'&&!gpWasLevelup){ gpLv=0; gpMarkLv(); }
+  gpWasLevelup=arcadeGame.screen==='levelup';
+}
+
 let lastTs=0, jobAutoT=0, jobLiveT=0;
 function loop(ts){
   requestAnimationFrame(loop);
   const dt=Math.min(0.05,Math.max(0,(ts-lastTs)/1000))||0; lastTs=ts;
-  jobTick(); eventTick();
+  jobTick(); eventTick(); pollGamepad();
   if(summon.active) stepSummon(dt);
   if(tab==='arcade'){
     if(arcadeGame.screen==='menu') drawAttract(ctx,dt);
