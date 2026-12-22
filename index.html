@@ -60,41 +60,39 @@ button{font-family:inherit}
 .btn.ghost{background:transparent;color:var(--dim);box-shadow:none;border:2px solid var(--line)}
 .btn.sm{padding:6px 12px;font-size:12px}
 
-/* game select cards */
-.game-cards{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
-.game-card{width:172px;background:linear-gradient(165deg,#1b1440,#0e0a22);border:2px solid var(--line);border-radius:10px;padding:10px 8px;cursor:pointer;color:var(--text);text-align:center;transition:transform .15s,border-color .15s,box-shadow .15s}
-.game-card:hover{transform:translateY(-4px);border-color:var(--cyan);box-shadow:0 8px 22px rgba(34,240,230,.25)}
+/* game select carousel */
+.car-row{display:flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.car-btn{flex:0 0 auto;width:40px;height:56px;border-radius:10px;border:2px solid var(--line);background:var(--panel2);color:var(--cyan);font-family:inherit;font-weight:bold;font-size:18px;cursor:pointer;transition:border-color .15s,transform .1s}
+.car-btn:hover{border-color:var(--cyan)}
+.car-btn:active{transform:scale(.94)}
+.car-view{position:relative;flex:1 1 auto;min-width:0;max-width:620px;overflow:hidden;padding:8px 0 12px}
+.car-track{display:flex;gap:8px;align-items:stretch;transition:transform .28s cubic-bezier(.2,.8,.2,1);will-change:transform}
+.game-card{flex:0 0 156px;width:156px;background:linear-gradient(165deg,#1b1440,#0e0a22);border:2px solid var(--line);border-radius:10px;padding:8px 6px;cursor:pointer;color:var(--text);text-align:center;transition:transform .25s,opacity .25s,border-color .15s,box-shadow .25s}
 .game-card canvas{display:block;margin:0 auto 4px;image-rendering:pixelated}
 .gc-title{font-size:18px;letter-spacing:2px;color:var(--gold)}
-.gc-desc{font-size:11px;color:var(--dim);line-height:1.5;margin:4px 0;font-weight:normal}
+.gc-desc{font-size:11px;color:var(--dim);line-height:1.5;margin:4px 0;font-weight:normal;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
 .gc-best{font-size:11px;color:var(--cyan)}
-.game-cards{max-width:680px;gap:8px}
-.game-card{width:156px;padding:8px 6px}
-.gc-sep{width:100%;font-size:10px;letter-spacing:2px;color:var(--gold);margin-top:2px}
+.game-card:not(.sel){transform:scale(.84);opacity:.45}
+.game-card:not(.sel):hover{opacity:.75}
+.game-card.sel{transform:scale(1);opacity:1;border-color:var(--cyan);box-shadow:0 0 22px rgba(34,240,230,.35),0 8px 26px rgba(0,0,0,.6);position:relative;z-index:2}
 .game-card.locked{border-color:#3a2a55}
 .game-card.locked canvas{filter:grayscale(.85) brightness(.55)}
 .game-card.locked .gc-title{color:var(--dim)}
 .game-card.locked .gc-best{color:var(--gold)}
-.game-card.locked:hover{transform:none;border-color:var(--gold);box-shadow:0 8px 22px rgba(255,210,62,.22)}
+.game-card.locked.sel{border-color:var(--gold);box-shadow:0 0 22px rgba(255,210,62,.3),0 8px 26px rgba(0,0,0,.6)}
+.game-card.locked.sel .gc-title{color:var(--gold)}
 .game-card.deny{animation:shakeX .3s}
 @keyframes shakeX{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
-/* short frames (embedded play): compact cards so all games fit */
-@media (max-height:640px){
-  .logo{font-size:26px}
-  .menu-title{min-height:0;height:0}
-  .game-card canvas{display:none}
-  .game-card{padding:5px 6px}
-  .game-cards{gap:6px}
-  .gc-title{font-size:15px;line-height:1.2}
-  .gc-desc{font-size:10px;line-height:1.3;margin:3px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .gc-best{font-size:10px}
-  .hint{font-size:10px;line-height:1.4}
-  .origin{margin-top:0}
-}
+.car-info{font-size:11px;letter-spacing:2px;color:var(--gold);line-height:1.4}
+.car-info b{color:var(--cyan)}
+@media (prefers-reduced-motion:reduce){.car-track{transition:none}}
 @media (max-height:520px){
-  .overlay{padding:10px 14px}
+  .overlay{padding:10px 14px;gap:8px}
   .logo{font-size:22px}
-  .gc-desc{-webkit-line-clamp:1}
+  .game-card canvas{display:none}
+  .gc-desc{-webkit-line-clamp:3}
+  #ov-menu .menu-title{min-height:0;height:0;overflow:hidden}
+  .car-view{padding:6px 0 10px}
 }
 
 /* hyper lap race select */
@@ -290,7 +288,10 @@ button{font-family:inherit}
         <div class="logo">NEON ARCADE</div>
         <div class="menu-title" id="menu-title"></div>
         <div class="sub">CHOOSE A GAME</div>
-        <div class="game-cards">
+        <div class="car-row">
+          <button class="car-btn" id="car-prev" type="button" aria-label="Previous game">&#9664;</button>
+          <div class="car-view" id="car-view">
+          <div class="game-cards car-track" id="game-cards">
           <button class="game-card" data-game="surge">
             <canvas width="56" height="56" data-prev="surge"></canvas>
             <div class="gc-title">SURGE</div>
@@ -321,7 +322,6 @@ button{font-family:inherit}
             <div class="gc-desc">Cross the traffic lanes. Lava rises from the bottom, so keep moving up. Reach the top 5 times to win.</div>
             <div class="gc-best" id="best-hop"></div>
           </button>
-          <div class="gc-sep">PREMIUM MINIGAMES — UNLOCK WITH QUARTERS, KEEP FOREVER</div>
           <button class="game-card" data-game="runner">
             <canvas width="56" height="56" data-prev="runner"></canvas>
             <div class="gc-title">TURBO RUNNER</div>
@@ -346,7 +346,11 @@ button{font-family:inherit}
             <div class="gc-desc">Mode 7 rocket racer. 7 tracks, 3 cups, powerups. Fast rivals. Crash and you come back in the same car; rivals wait and do not pass you. Win track themes.</div>
             <div class="gc-best" id="best-race"></div>
           </button>
+          </div>
+          </div>
+          <button class="car-btn" id="car-next" type="button" aria-label="Next game">&#9654;</button>
         </div>
+        <div class="car-info" id="car-info"></div>
         <div class="hint">PLAYING GAMES EARNS QUARTERS · MOVE: WASD / ARROWS / MOUSE · PAUSE: ESC</div>
         <div class="origin">MY FIRST REAL GAME IDEA, BUILT WITH AI. IT CAME A LONG WAY. <a href="https://chaoscodify.github.io/neon-arcade/origin/" target="_blank" rel="noopener">PLAY THE FIRST BUILDS: V1 TO V4</a></div>
       </div>
@@ -1526,9 +1530,39 @@ const arcadeGame={screen:'menu',id:null};
 const games={};
 function showOv(id){ ['ov-menu','ov-levelup','ov-pause','ov-over','ov-race'].forEach(function(o){ $(o).classList.toggle('hidden',o!==id); }); }
 function hideOv(){ ['ov-menu','ov-levelup','ov-pause','ov-over','ov-race'].forEach(function(o){ $(o).classList.add('hidden'); }); }
+// ── GAME SELECT CAROUSEL ──
+let carIdx=0, carDragX=null, carSwiped=false;
+function carCards(){ return Array.prototype.slice.call(document.querySelectorAll('#ov-menu .game-card')); }
+function updateCarInfo(){
+  const cards=carCards(); if(!cards.length) return;
+  const b=cards[carIdx], el=$('car-info'); if(!b||!el) return;
+  const id=b.dataset.game, n=cards.length, locked=PREMIUM[id]&&(!save.unlocked||save.unlocked.indexOf(id)<0);
+  const pos='<b>'+(carIdx+1)+' / '+n+'</b> · ';
+  if(locked) el.innerHTML=pos+'PREMIUM · PRESS ENTER TO UNLOCK FOR '+PREMIUM[id].cost+' Q';
+  else el.innerHTML=pos+(PREMIUM[id]?'PREMIUM · UNLOCKED':'FREE CLASSIC')+' · PRESS ENTER TO PLAY';
+}
+function layoutCarousel(){
+  const view=$('car-view'), track=$('game-cards'); if(!view||!track||!view.clientWidth) return;
+  const cards=carCards(); if(!cards.length) return;
+  const cw=cards[0].offsetWidth||156;
+  track.style.transform='translate3d('+(Math.round(view.clientWidth/2-(carIdx*(cw+8)+cw/2)))+'px,0,0)';
+}
+function selectCard(i){
+  const cards=carCards(); if(!cards.length) return;
+  const n=cards.length; i=((i%n)+n)%n; carIdx=i;
+  cards.forEach(function(c,k){ c.classList.toggle('sel',k===i); if(k===i) c.setAttribute('aria-current','true'); else c.removeAttribute('aria-current'); });
+  layoutCarousel(); updateCarInfo();
+}
+function stepCard(d){ sfx('click'); selectCard(carIdx+d); }
+function playSelected(){
+  const b=carCards()[carIdx]; if(!b) return;
+  const id=b.dataset.game;
+  if(PREMIUM[id]&&(!save.unlocked||save.unlocked.indexOf(id)<0)) tryUnlock(id);
+  else { sfx('click'); startArcade(id); }
+}
 function openMenu(){
   arcadeGame.screen='menu'; arcadeGame.id=null;
-  showOv('ov-menu'); renderMenuPreviews(); updateBestLabels(); musicSync();
+  showOv('ov-menu'); renderMenuPreviews(); updateBestLabels(); selectCard(carIdx); musicSync();
 }
 function startArcade(id){
   arcadeGame.id=id; arcadeGame.screen='playing'; hideOv(); save.plays=(save.plays||0)+1; games[id].start(); musicSync();
@@ -4907,7 +4941,7 @@ function showTab(name){
   if(name==='gacha') renderGachaTab();
   if(name==='job'){ jobTick(); renderJobPanel(); }
   if(name==='collection') renderCollectionTab();
-  if(name==='arcade'&&arcadeGame.screen==='menu'){ renderMenuPreviews(); updateBestLabels(); }
+  if(name==='arcade'&&arcadeGame.screen==='menu'){ renderMenuPreviews(); updateBestLabels(); selectCard(carIdx); }
   musicSync();
 }
 function keyName(e){
@@ -4924,6 +4958,12 @@ document.addEventListener('keydown',function(e){
   if(k==='esc'||k==='p'){
     if(arcadeGame.screen==='playing') pauseArcade();
     else if(arcadeGame.screen==='paused') resumeArcade();
+    return;
+  }
+  if(arcadeGame.screen==='menu'){
+    if(k==='left'||k==='a'){ stepCard(-1); return; }
+    if(k==='right'||k==='d'){ stepCard(1); return; }
+    if(k==='enter'){ playSelected(); return; }
     return;
   }
   if(arcadeGame.screen==='playing'&&arcadeGame.id){ const g=games[arcadeGame.id]; if(g.onKeyDown) g.onKeyDown(k); }
@@ -4950,7 +4990,25 @@ canvas.addEventListener('pointerdown',function(e){
 canvas.addEventListener('contextmenu',function(e){ if(tab==='arcade'&&arcadeGame.id==='mines') e.preventDefault(); });
 
 document.querySelectorAll('#top .navbtn').forEach(function(b){ b.onclick=function(){ sfx('click'); showTab(b.dataset.tab); }; });
-document.querySelectorAll('.game-card').forEach(function(b){ b.onclick=function(){ const id=b.dataset.game; if(PREMIUM[id]&&(!save.unlocked||save.unlocked.indexOf(id)<0)){ tryUnlock(id); } else { sfx('click'); startArcade(id); } }; });
+document.querySelectorAll('.game-card').forEach(function(b){ b.onclick=function(){
+  if(carSwiped){ carSwiped=false; return; }
+  const i=carCards().indexOf(b);
+  if(i!==carIdx){ sfx('click'); selectCard(i); return; }
+  playSelected();
+}; });
+$('car-prev').onclick=function(){ stepCard(-1); };
+$('car-next').onclick=function(){ stepCard(1); };
+(function(){
+  const view=$('car-view'); if(!view) return;
+  view.addEventListener('pointerdown',function(e){ carDragX=e.clientX; carSwiped=false; });
+  view.addEventListener('pointerup',function(e){
+    if(carDragX===null) return;
+    const dx=e.clientX-carDragX; carDragX=null;
+    if(Math.abs(dx)>32){ carSwiped=true; stepCard(dx<0?1:-1); setTimeout(function(){ carSwiped=false; },80); }
+  });
+  view.addEventListener('pointercancel',function(){ carDragX=null; });
+})();
+window.addEventListener('resize',function(){ if(tab==='arcade'&&arcadeGame.screen==='menu') layoutCarousel(); });
 $('btn-again').onclick=function(){ sfx('click'); startArcade(arcadeGame.id); };
 $('btn-menu').onclick=function(){ sfx('click'); openMenu(); };
 $('btn-gacha-go').onclick=function(){ sfx('click'); showTab('gacha'); };
